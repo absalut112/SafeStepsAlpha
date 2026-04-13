@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SafeSteps Alpha</title>
+
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: #eaeaea;
+}
+
+.screen { display: none; }
+#menu { display: block; margin-top: 100px; }
+
+button {
+    padding: 10px;
+    margin: 5px;
+    cursor: pointer;
+}
+
+.game-area {
+    width: 500px;
+    height: 400px;
+    margin: 20px auto;
+    position: relative;
+    border: 3px solid #333;
+}
+
+/* STREET */
+#street {
+    background: linear-gradient(#8fd694, #6fcf97);
+}
+
+#road {
+    position: absolute;
+    width: 100%;
+    height: 80px;
+    top: 150px;
+    background: #555;
+}
+
+.player {
+    width: 30px;
+    height: 30px;
+    background: blue;
+    border-radius: 50%;
+    position: absolute;
+}
+
+/* danger */
+#danger {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    background: orange;
+    top: 140px;
+    left: 200px;
+    border: 2px dashed black;
+}
+
+/* house */
+#house {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    background: brown;
+    top: 280px;
+    left: 380px;
+}
+
+/* HOUSE */
+#house-map {
+    background: #fdf6e3;
+}
+
+/* kitchen */
+.counter {
+    position: absolute;
+    width: 160px;
+    height: 200px;
+    background: #b57f5b;
+    top: 50px;
+    left: 300px;
+}
+
+.sink {
+    position: absolute;
+    width: 80px;
+    height: 50px;
+    background: #ddd;
+    top: 60px;
+    left: 310px;
+}
+
+.knife {
+    position: absolute;
+    width: 50px;
+    height: 10px;
+    background: silver;
+    top: 80px;
+    left: 330px;
+}
+
+.stove {
+    position: absolute;
+    width: 80px;
+    height: 100px;
+    background: #666;
+    top: 120px;
+    left: 380px;
+}
+
+.burner {
+    width: 25px;
+    height: 25px;
+    background: black;
+    border-radius: 50%;
+    position: absolute;
+}
+
+#b1 { top: 10px; left: 10px; }
+#b2 { top: 10px; left: 40px; }
+#b3 { top: 50px; left: 10px; }
+#b4 { top: 50px; left: 40px; }
+
+/* WIN */
+#win {
+    display: none;
+    margin-top: 100px;
+}
+
+/* CHOICE */
+#choice {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MENU -->
+<div id="menu" class="screen">
+    <h1>SafeSteps</h1>
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<!-- STREET -->
+<div id="street" class="screen game-area">
+    <div id="road"></div>
+    <div id="player" class="player"></div>
+    <div id="danger"></div>
+    <div id="house"></div>
+</div>
+
+<!-- HOUSE -->
+<div id="house-map" class="screen game-area">
+    <div id="player2" class="player"></div>
+
+    <div class="counter"></div>
+    <div class="sink"></div>
+    <div class="knife"></div>
+
+    <div class="stove">
+        <div class="burner" id="b1"></div>
+        <div class="burner" id="b2"></div>
+        <div class="burner" id="b3"></div>
+        <div class="burner" id="b4"></div>
+    </div>
+</div>
+
+<!-- WIN -->
+<div id="win">
+    <h1>You Win!</h1>
+    <p>You made all safe choices 🎉</p>
+    <button onclick="location.reload()">Play Again</button>
+</div>
+
+<!-- CHOICE -->
+<div id="choice">
+    <p id="choice-text"></p>
+    <button id="btn1"></button>
+    <button id="btn2"></button>
+</div>
+
+<p id="message"></p>
+
+<script>
+let player;
+let x = 20;
+let y = 20;
+
+let safeAnswered = false;
+let knifeDone = false;
+let stoveDone = false;
+
+let currentEvent = "";
+let currentMap = "street";
+
+/* START */
+function startGame() {
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("street").style.display = "block";
+
+    player = document.getElementById("player");
+    x = 20;
+    y = 20;
+    updatePlayer();
+}
+
+/* MOVE */
+document.addEventListener("keydown", function(e) {
+    if (!player) return;
+
+    let newX = x;
+    let newY = y;
+
+    if(e.key === "ArrowUp") newY -= 10;
+    if(e.key === "ArrowDown") newY += 10;
+    if(e.key === "ArrowLeft") newX -= 10;
+    if(e.key === "ArrowRight") newX += 10;
+
+    if(newX >= 0 && newX <= 470) x = newX;
+    if(newY >= 0 && newY <= 370) y = newY;
+
+    updatePlayer();
+
+    if(currentMap === "street") {
+        checkDanger();
+        checkHouse();
+    }
+
+    if(currentMap === "house") {
+        checkKnife();
+        checkStove();
+    }
+});
+
+function updatePlayer() {
+    player.style.left = x + "px";
+    player.style.top = y + "px";
+}
+
+/* STREET EVENT */
+function checkDanger() {
+    if (x > 180 && x < 260 && y > 120 && y < 220 && !safeAnswered) {
+        currentEvent = "street";
+        showChoice("You see a construction site. What do you do?");
+    }
+}
+
+function checkHouse() {
+    if (x > 360 && y > 260) {
+        if (!safeAnswered) {
+            document.getElementById("message").innerText = "Answer the danger first!";
+            return;
+        }
+
+        document.getElementById("street").style.display = "none";
+        document.getElementById("house-map").style.display = "block";
+
+        currentMap = "house";
+        player = document.getElementById("player2");
+
+        x = 20;
+        y = 20;
+        updatePlayer();
+    }
+}
+
+/* HOUSE EVENTS */
+function checkKnife() {
+    if (x > 300 && x < 360 && y > 60 && y < 120 && !knifeDone) {
+        currentEvent = "knife";
+        showChoice("You see a knife. What should you do?");
+    }
+}
+
+function checkStove() {
+    if (x > 360 && x < 440 && y > 120 && y < 220 && !stoveDone) {
+        currentEvent = "stove";
+        showChoice("You see a hot stove. What should you do?");
+    }
+}
+
+/* CHOICES */
+function showChoice(text) {
+    let b1 = document.getElementById("btn1");
+    let b2 = document.getElementById("btn2");
+
+    document.getElementById("choice-text").innerText = text;
+
+    if (currentEvent === "street") {
+        b1.innerText = "Stay away and find a safe path";
+        b2.innerText = "Walk through the construction site";
+    }
+
+    if (currentEvent === "knife") {
+        b1.innerText = "Do not touch it and move away";
+        b2.innerText = "Pick it up and play";
+    }
+
+    if (currentEvent === "stove") {
+        b1.innerText = "Keep distance from the stove";
+        b2.innerText = "Touch it to check";
+    }
+
+    b1.onclick = correctChoice;
+    b2.onclick = wrongChoice;
+
+    document.getElementById("choice").style.display = "block";
+}
+
+function correctChoice() {
+    document.getElementById("choice").style.display = "none";
+
+    if (currentEvent === "street") safeAnswered = true;
+    if (currentEvent === "knife") knifeDone = true;
+    if (currentEvent === "stove") stoveDone = true;
+
+    document.getElementById("message").innerText = "Good decision!";
+
+    checkWin();
+}
+
+function wrongChoice() {
+    alert("That was dangerous! Restarting...");
+    location.reload();
+}
+
+/* WIN */
+function checkWin() {
+    if (safeAnswered && knifeDone && stoveDone) {
+        document.getElementById("house-map").style.display = "none";
+        document.getElementById("win").style.display = "block";
+    }
+}
+</script>
+
+</body>
+</html>
